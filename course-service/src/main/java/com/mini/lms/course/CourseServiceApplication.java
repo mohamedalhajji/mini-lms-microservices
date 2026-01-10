@@ -1,4 +1,4 @@
-package com.mini.lms.course_service;
+package com.mini.lms.course;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

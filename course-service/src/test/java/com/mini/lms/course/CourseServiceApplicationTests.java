@@ -1,4 +1,4 @@
-package com.mini.lms.course_service;
+package com.mini.lms.course;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
