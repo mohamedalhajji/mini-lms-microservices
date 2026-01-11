@@ -1,0 +1,111 @@
+services:
+  auth-db:
+    image: postgres:16
+    container_name: mini-lms-auth-db
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_pass
+    ports:
+      - "5434:5432"
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+    networks:
+      - mini-lms-net
+
+  auth-service:
+    build: ./auth-service
+    container_name: mini-lms-auth
+    ports:
+      - "8081:8081"
+    depends_on:
+      - auth-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: auth_user
+      SPRING_DATASOURCE_PASSWORD: auth_pass
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      JWT_SECRET: "change-this-to-a-long-random-secret-at-least-32-chars"
+    networks:
+      - mini-lms-net
+
+  course-db:
+    image: postgres:16
+    container_name: mini-lms-course-db
+    environment:
+      POSTGRES_DB: course_db
+      POSTGRES_USER: course_user
+      POSTGRES_PASSWORD: course_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - course_db_data:/var/lib/postgresql/data
+    networks:
+      - mini-lms-net
+
+  course-service:
+    build: ./course-service
+    container_name: mini-lms-course
+    ports:
+      - "8082:8082"
+    depends_on:
+      - course-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://course-db:5432/course_db
+      SPRING_DATASOURCE_USERNAME: course_user
+      SPRING_DATASOURCE_PASSWORD: course_pass
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    networks:
+      - mini-lms-net
+
+  enrollment-db:
+    image: postgres:16
+    container_name: mini-lms-enrollment-db
+    environment:
+      POSTGRES_DB: enrollment_db
+      POSTGRES_USER: enrollment_user
+      POSTGRES_PASSWORD: enrollment_pass
+    ports:
+      - "5435:5432"
+    volumes:
+      - enrollment_db_data:/var/lib/postgresql/data
+    networks:
+      - mini-lms-net
+
+  enrollment-service:
+    build: ./enrollment-service
+    container_name: mini-lms-enrollment
+    ports:
+      - "8083:8083"
+    depends_on:
+      - enrollment-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://enrollment-db:5432/enrollment_db
+      SPRING_DATASOURCE_USERNAME: enrollment_user
+      SPRING_DATASOURCE_PASSWORD: enrollment_pass
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    networks:
+      - mini-lms-net
+
+  gateway:
+    build: ./gateway
+    container_name: mini-lms-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - course-service
+      - enrollment-service
+    environment:
+      JWT_SECRET: "change-this-to-a-long-random-secret-at-least-32-chars"
+    networks:
+      - mini-lms-net
+
+networks:
+  mini-lms-net:
+    driver: bridge
+
+volumes:
+  course_db_data:
+  auth_db_data:
+  enrollment_db_data:
