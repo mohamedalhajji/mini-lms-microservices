@@ -32,9 +32,17 @@ public class SecurityConfig {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
+                        // Gateway health
                         .pathMatchers("/actuator/**").permitAll()
-                        .pathMatchers("/auth/**").permitAll()
+
+                        // Public auth endpoints only
+                        .pathMatchers(HttpMethod.POST, "/auth/register", "/auth/login").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/auth/ping").permitAll()
+
+                        // CORS preflight
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // Everything else requires a valid JWT
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

@@ -1,10 +1,9 @@
 package com.mini.lms.enrollment.controller;
 
 import com.mini.lms.enrollment.model.Enrollment;
-import com.mini.lms.enrollment.repo.EnrollmentRepository;
+import com.mini.lms.enrollment.service.EnrollmentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -13,10 +12,10 @@ import java.util.Map;
 @RequestMapping("/enrollments")
 public class EnrollmentController {
 
-    private final EnrollmentRepository repo;
+    private final EnrollmentService service;
 
-    public EnrollmentController(EnrollmentRepository repo) {
-        this.repo = repo;
+    public EnrollmentController(EnrollmentService service) {
+        this.service = service;
     }
 
     @PostMapping
@@ -25,21 +24,13 @@ public class EnrollmentController {
                              @RequestBody Map<String, Object> body) {
 
         Object rawCourseId = body.get("courseId");
-        if (rawCourseId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "courseId is required");
-        }
+        Long courseId = (rawCourseId == null) ? null : ((Number) rawCourseId).longValue();
 
-        Long courseId = ((Number) rawCourseId).longValue();
-
-        repo.findByUsernameAndCourseId(username, courseId).ifPresent(e -> {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Already enrolled");
-        });
-
-        return repo.save(new Enrollment(username, courseId));
+        return service.enroll(username, courseId);
     }
 
     @GetMapping("/me")
     public List<Enrollment> myEnrollments(@RequestHeader("X-User") String username) {
-        return repo.findByUsername(username);
+        return service.myEnrollments(username);
     }
 }

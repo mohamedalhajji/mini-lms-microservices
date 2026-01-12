@@ -1,14 +1,14 @@
 package com.mini.lms.auth.controller;
 
-import com.mini.lms.auth.dto.*;
+import com.mini.lms.auth.dto.AuthResponse;
+import com.mini.lms.auth.dto.LoginRequest;
+import com.mini.lms.auth.dto.RegisterRequest;
 import com.mini.lms.auth.model.AppUser;
 import com.mini.lms.auth.repo.UserRepository;
 import com.mini.lms.auth.security.JwtService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -54,11 +54,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
-        return Map.of(
-                "username", jwt.getSubject(),
-                "issuedAt", jwt.getIssuedAt(),
-                "expiresAt", jwt.getExpiresAt()
-        );
+    public Map<String, Object> me(@RequestHeader("X-User") String username) {
+        return Map.of("username", username);
     }
 }
