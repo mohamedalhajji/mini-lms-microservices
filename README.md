@@ -1,9 +1,11 @@
 # Mini LMS – Microservices Backend
 
-This project is a Mini Learning Management System (LMS) implemented using a microservices architecture.  
-It was developed as a university project to demonstrate backend design, service decomposition, gateway-level security, and containerized deployment.
+This project is a Mini Learning Management System (LMS) backend designed using a **microservices architecture**.  
+It was developed as a university project with a strong focus on **architecture, service decomposition, and design reasoning**.
 
-The backend is feature-complete and finalized. No further logic changes are intended.
+The project includes:
+- A **working prototype** consisting of core services
+- A **target architecture design** consisting of 10 microservices, as required by the project specification
 
 ---
 
@@ -11,44 +13,61 @@ The backend is feature-complete and finalized. No further logic changes are inte
 
 The system follows a **gateway-centric microservices architecture**:
 
-- Spring Cloud Gateway acts as the single public entry point
-- Authentication is handled once at the gateway
-- Internal services trust the gateway and do not re-validate JWTs
-- Each service owns its own database (database-per-service pattern)
+- A single API Gateway acts as the public entry point
+- Authentication and JWT validation are centralized at the gateway
+- Downstream services trust the gateway and do not re-validate tokens
+- Each microservice owns its own database (database-per-service pattern)
+
+The implemented prototype represents a subset of the full target architecture.
 
 ---
 
-## Services
+## Target Microservices Architecture
 
-| Service | Responsibility | Port |
-|-------|---------------|------|
-| Gateway | Routing, JWT validation, security boundary | 8080 |
-| Auth Service | User registration, login, JWT issuing | 8081 (internal) |
-| Course Service | Course listing and retrieval | 8082 (internal) |
-| Enrollment Service | Course enrollments per user | 8083 (internal) |
+The final architecture consists of **10 distinct microservices**.
 
-Only port **8080** is exposed to the host.
+### Implemented Services (Prototype)
+These services are fully implemented, containerized, and tested:
+
+| Service | Responsibility |
+|------|---------------|
+| API Gateway | Routing, security boundary, JWT validation |
+| Auth Service | User registration, login, JWT issuing |
+| Course Service | Course catalog and retrieval |
+| Enrollment Service | Course enrollments per user |
+
+### Conceptual Services (Design Only)
+The following services are included in the **target design** to demonstrate scalability and proper service decomposition.  
+They are not implemented, as implementation is not required by the project specification.
+
+| Service | Responsibility |
+|------|---------------|
+| User Profile Service | User profile data and preferences |
+| Content Service | Course materials, lessons, and modules |
+| Assignment Service | Assignments and submission metadata |
+| Grading Service | Grades, rubrics, and feedback |
+| Notification Service | Email and in-app notifications |
+| Reporting Service | Analytics and reporting |
 
 ---
 
 ## Security Model (Intentional Design)
 
-This project intentionally applies authentication at the **API Gateway only**.
+Security is applied **only at the API Gateway**.
 
 ### Authentication Flow
-
 1. User authenticates via `/auth/login`
 2. Gateway validates the JWT (HS256)
-3. Gateway extracts the JWT subject and injects the header:
+3. Gateway extracts the user identity and injects:
    ```
    X-User: <username>
    ```
 4. Downstream services:
    - trust the gateway
-   - use `X-User` as the user identity
+   - use `X-User` for identity
    - do not parse or validate JWTs
 
-This avoids duplicated security logic and matches standard gateway patterns taught in class.
+This avoids duplicated security logic and clearly defines the system’s security boundary.
 
 ---
 
@@ -59,36 +78,36 @@ This avoids duplicated security logic and matches standard gateway patterns taug
 - Spring Security 6
 - Spring Cloud Gateway (Reactive)
 - JWT (HS256)
-- PostgreSQL 16
+- PostgreSQL
 - Docker & Docker Compose
 
 ---
 
-## Running the Project
+## Running the Prototype
 
 ### Prerequisites
 - Docker
 - Docker Compose
 
-### Start all services
-
+### Start all implemented services
 ```bash
 docker compose up --build
 ```
 
-After startup:
+Only the API Gateway exposes a public port:
 - Gateway: http://localhost:8080
-- Internal services are not directly accessible
+
+Internal services are accessible only within the Docker network.
 
 ---
 
-## API Overview
+## API Overview (Prototype)
 
 ### Public Endpoints
 
 | Method | Endpoint | Description |
 |------|---------|------------|
-| POST | `/auth/register` | Create a new user |
+| POST | `/auth/register` | Register a new user |
 | POST | `/auth/login` | Login and receive JWT |
 | GET | `/auth/ping` | Auth service health check |
 | GET | `/actuator/health` | Gateway health check |
@@ -97,7 +116,7 @@ After startup:
 
 | Method | Endpoint | Description |
 |------|---------|------------|
-| GET | `/courses` | List all courses |
+| GET | `/courses` | List courses |
 | GET | `/courses/{id}` | Get course by ID |
 | POST | `/enrollments` | Enroll in a course |
 | GET | `/enrollments/me` | List user enrollments |
@@ -111,70 +130,53 @@ After startup:
 - Invalid `courseId` → **400 Bad Request**
 - Duplicate enrollment → **409 Conflict**
 - Successful enrollment → **201 Created**
-- Users can only see their own enrollments
+- Users can only access their own enrollments
 
 ---
 
 ## Observability
 
-All services expose:
-
+All implemented services expose:
 ```
 /actuator/health
 ```
 
-These endpoints are publicly accessible for monitoring and screenshots.
+These endpoints are used for monitoring and validation.
 
 ---
 
 ## API Documentation (Swagger / OpenAPI)
 
-Swagger is enabled per service but **not routed through the gateway**.
+Swagger is enabled per service but **not routed through the API Gateway**.
 
-Reason:
-- Prevent exposing internal APIs publicly
-- Acceptable for a university project
-
-Swagger UIs can be accessed internally for documentation screenshots.
+This prevents exposing internal APIs publicly and is acceptable for a university project.
 
 ---
 
 ## Documentation Assets
 
-Architecture diagrams and API flow screenshots are stored in the `docs/` directory.
+All diagrams and screenshots are stored in the `docs/` directory.
 
-### Architecture Diagrams
+### Architecture Diagrams (Target Design)
 
-#### System Context (C4)
-![C4 Context Diagram](docs/diagrams/c4-context.png)
+- C4 Context Diagram  
+- C4 Container Diagram  
+- C4 Component Diagram – Enrollment Service  
+- C4 Component Diagram – Auth Service  
+- C4 Component Diagram – Course Service  
 
-#### Container Diagram (C4)
-![C4 Container Diagram](docs/diagrams/c4-container.png)
+### API Flow Screenshots (Prototype)
 
-#### Component Diagram – Enrollment Service
-![C4 Component Diagram](docs/diagrams/c4-component-enrollment.png)
-
----
-
-## API Flow Screenshots
-
-The following screenshots demonstrate correct system behavior and validation logic:
-
-- `docker-compose-up.png` – All services running successfully
-- `actuator-health.png` – Gateway health check
-- `auth-register-201.png` – User registration success
-- `auth-login-200.png` – Login and JWT issuance
-- `courses-401.png` – Unauthorized access without JWT
-- `courses-200.png` – Authorized course listing
-- `enroll-201.png` – Successful course enrollment
-- `enroll-409.png` – Duplicate enrollment blocked
-- `enrollments-me-200.png` – User enrollment listing
-- `enroll-invalid-course-400.png` – Invalid course validation
+- Docker Compose startup
+- Authentication and JWT issuance
+- Authorized and unauthorized access
+- Enrollment success and validation errors
+- Actuator health checks
 
 ---
 
 ## Notes
 
-- The system is designed for clarity and correctness rather than production hardening
-- Service-to-service calls use REST over Docker network
-- No service discovery is used by design
+- The implemented services represent a **functional prototype**
+- The full architecture reflects a **scalable target system**
+- No service discovery or messaging middleware is used unless required conceptually
